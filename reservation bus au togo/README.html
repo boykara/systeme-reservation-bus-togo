@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Système de Réservation de Bus — Togo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00e676;
+    --dark: #0a0f0a;
+    --card: #111811;
+    --border: #1e2e1e;
+    --text: #c8d8c8;
+    --muted: #5a7a5a;
+    --accent: #00e676;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0a1a0a 0%, #0d200d 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 1.2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(0,230,118,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(0,230,118,0.1);
+    border: 1px solid rgba(0,230,118,0.3);
+    color: var(--green);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 2px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  header h1 span { color: var(--green); }
+
+  header p {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+    background: #0c130c;
+  }
+
+  .status-bar::-webkit-scrollbar { display: none; }
+
+  .status-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 12px;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .port { color: var(--green); font-weight: 700; }
+
+  /* MAIN */
+  main { padding: 1.2rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .card-body { padding: 1rem; }
+
+  /* SERVICES TABLE */
+  .service-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .service-row:last-child { border-bottom: none; }
+
+  .service-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: #fff;
+    font-size: 12px;
+  }
+
+  .service-desc {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .service-port {
+    background: rgba(0,230,118,0.1);
+    border: 1px solid rgba(0,230,118,0.2);
+    color: var(--green);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #070d07;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.8rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0.5rem 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .code-comment { color: var(--muted); }
+
+  /* STEPS */
+  .step {
+    display: flex;
+    gap: 1rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .step:last-child { border-bottom: none; }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-content { flex: 1; }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 0.3rem;
+  }
+
+  .step-desc { color: var(--muted); font-size: 11px; }
+
+  /* METHOD BADGE */
+  .method {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-right: 6px;
+  }
+
+  .post { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+  .get { background: rgba(33,150,243,0.15); color: #64b5f6; border: 1px solid rgba(33,150,243,0.3); }
+
+  .url {
+    font-size: 11px;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  /* NOTE */
+  .note {
+    background: rgba(0,230,118,0.05);
+    border-left: 3px solid var(--green);
+    padding: 0.8rem 1rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+
+  .note strong { color: var(--green); }
+
+  /* PREREQ LIST */
+  .prereq-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .prereq-item:last-child { border-bottom: none; }
+
+  .prereq-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    background: rgba(0,230,118,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 2rem 1.2rem;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+  }
+
+  footer span { color: var(--green); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Programmation Répartie — S4</div>
+  <h1>Réservation Bus<br><span>Togo</span></h1>
+  <p>Spring Boot · PostgreSQL · REST API · JPA</p>
+</header>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-chip"><div class="dot"></div> auth <span class="port">:8081</span></div>
+  <div class="status-chip"><div class="dot"></div> reservation <span class="port">:8082</span></div>
+  <div class="status-chip"><div class="dot"></div> paiement <span class="port">:8083</span></div>
+  <div class="status-chip"><div class="dot"></div> notification <span class="port">:8084</span></div>
+</div>
+
+<main>
+
+  <!-- ARCHITECTURE -->
+  <section>
+    <div class="section-title">Architecture</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="service-row">
+          <div>
+            <div class="service-name">auth-service</div>
+            <div class="service-desc">Gestion des utilisateurs</div>
+          </div>
+          <div class="service-port">8081</div>
+        </div>
+        <div class="service-row">
+          <div>
+            <div class="service-name">reservation-service</div>
+            <div class="service-desc">Trajets & réservations</div>
+          </div>
+          <div class="service-port">8082</div>
+        </div>
+        <div class="service-row">
+          <div>
+            <div class="service-name">paiement-service</div>
+            <div class="service-desc">Gestion des paiements</div>
+          </div>
+          <div class="service-port">8083</div>
+        </div>
+        <div class="service-row">
+          <div>
+            <div class="service-name">notification-service</div>
+            <div class="service-desc">Envoi des notifications</div>
+          </div>
+          <div class="service-port">8084</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRÉREQUIS -->
+  <section>
+    <div class="section-title">Prérequis</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="prereq-item"><div class="prereq-icon">☕</div> Java 17+</div>
+        <div class="prereq-item"><div class="prereq-icon">📦</div> Maven</div>
+        <div class="prereq-item"><div class="prereq-icon">🐘</div> PostgreSQL 16+</div>
+        <div class="prereq-item"><div class="prereq-icon">🔧</div> Postman</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BASES DE DONNÉES -->
+  <section>
+    <div class="section-title">Bases de données</div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Créer dans pgAdmin</div>
+      </div>
+      <div class="card-body">
+        <div class="code-block">auth_db
+reservation_db
+paiement_db
+notification_db</div>
+        <div class="note">Clic droit sur <strong>Databases → Create → Database</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOT DE PASSE -->
+  <section>
+    <div class="section-title">Configuration</div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">application.yml</div>
+      </div>
+      <div class="card-body">
+        <div class="code-block">spring:
+  datasource:
+    username: postgres
+    <span class="code-comment"># changer si nécessaire :</span>
+    password: postgres</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANCER -->
+  <section>
+    <div class="section-title">Lancer les services</div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">4 terminaux séparés</div>
+      </div>
+      <div class="card-body">
+        <div class="code-block"><span class="code-comment"># Terminal 1</span>
+cd auth-service
+mvn spring-boot:run -DskipTests
+
+<span class="code-comment"># Terminal 2</span>
+cd reservation-service
+mvn spring-boot:run -DskipTests
+
+<span class="code-comment"># Terminal 3</span>
+cd paiement-service
+mvn spring-boot:run -DskipTests
+
+<span class="code-comment"># Terminal 4</span>
+cd notification-service
+mvn spring-boot:run -DskipTests</div>
+        <div class="note"><strong>Note :</strong> Les tables se créent automatiquement au démarrage.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTS POSTMAN -->
+  <section>
+    <div class="section-title">Tests Postman</div>
+
+    <!-- Étape 1 -->
+    <div class="card" style="margin-bottom:0.8rem">
+      <div class="card-header">
+        <div class="card-title">Étape 1 — Créer un utilisateur</div>
+      </div>
+      <div class="card-body">
+        <p><span class="method post">POST</span><span class="url">localhost:8081/api/utilisateurs</span></p>
+        <div class="code-block">{
+  "nomComplet": "Kossi Mensah",
+  "email": "<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="f79c9884849eb7909a969e9bd994989a">[email&#160;protected]</a>",
+  "telephone": "90112233"
+}</div>
+        <div class="note">→ Copier l'<strong>id</strong> retourné</div>
+      </div>
+    </div>
+
+    <!-- Étape 2 -->
+    <div class="card" style="margin-bottom:0.8rem">
+      <div class="card-header">
+        <div class="card-title">Étape 2 — Créer un trajet</div>
+      </div>
+      <div class="card-body">
+        <p><span class="method post">POST</span><span class="url">localhost:8082/api/trajets</span></p>
+        <div class="code-block">{
+  "villeDepart": "Lome",
+  "villeArrivee": "Kara",
+  "dateDepart": "2026-03-20 07:00",
+  "nombreSiegesTotal": 40,
+  "prixFcfa": 6000
+}</div>
+        <div class="note">→ Copier l'<strong>id</strong> retourné</div>
+      </div>
+    </div>
+
+    <!-- Étape 3 -->
+    <div class="card" style="margin-bottom:0.8rem">
+      <div class="card-header">
+        <div class="card-title">Étape 3 — Réserver un siège</div>
+      </div>
+      <div class="card-body">
+        <p><span class="method post">POST</span><span class="url">localhost:8082/api/reservations</span></p>
+        <div class="code-block">{
+  "utilisateurId": "UUID_UTILISATEUR",
+  "trajetId": "UUID_TRAJET",
+  "numeroSiege": 12
+}</div>
+        <div class="note">→ Copier l'<strong>id</strong> retourné</div>
+      </div>
+    </div>
+
+    <!-- Étape 4 -->
+    <div class="card" style="margin-bottom:0.8rem">
+      <div class="card-header">
+        <div class="card-title">Étape 4 — Paiement</div>
+      </div>
+      <div class="card-body">
+        <p><span class="method post">POST</span><span class="url">localhost:8083/api/paiements</span></p>
+        <div class="code-block">{
+  "reservationId": "UUID_RESERVATION",
+  "utilisateurId": "UUID_UTILISATEUR",
+  "montantFcfa": 6000
+}</div>
+      </div>
+    </div>
+
+    <!-- Étape 5 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Étape 5 — Notification</div>
+      </div>
+      <div class="card-body">
+        <p><span class="method post">POST</span><span class="url">localhost:8084/api/notifications</span></p>
+        <div class="code-block">{
+  "utilisateurId": "UUID_UTILISATEUR",
+  "message": "Réservation Lomé-Kara
+confirmée. Siège 12."
+}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VÉRIFICATION -->
+  <section>
+    <div class="section-title">Vérification PostgreSQL</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="code-block"><span class="code-comment"># Connexion</span>
+psql -U postgres -d reservation_db
+
+<span class="code-comment"># Lister les tables</span>
+\dt
+
+<span class="code-comment"># Voir les réservations</span>
+SELECT * FROM reservation;</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOTES -->
+  <section>
+    <div class="section-title">Notes</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="note" style="margin:0 0 0.5rem 0">
+          La sécurité <strong>JWT</strong> sera ajoutée à la prochaine séance.
+        </div>
+        <div class="note" style="margin:0">
+          Les microservices communiquent via <strong>REST API</strong>. Chaque service a sa propre base PostgreSQL.
+        </div>
+      </div>
+    </div>
+  </section>
+
